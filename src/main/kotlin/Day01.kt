@@ -8,20 +8,20 @@ object Day01 {
     fun part1(input: List<String>): Int {
         val x = mutableMapOf<Int, Int>()
         return input.map { it.toInt() }
-            .associateWithTo(x) { x.getOrDefault(it,0) + 1 }
-                .toList()
-                .sortedBy { it.second }
+            .associateWithTo(x) { x.getOrDefault(it, 0) + 1 }
+            .toList()
+            .sortedBy { it.second }
             .takeLast(3)
-            .fold(1) { acc, (key, _) -> acc * key  }
+            .fold(1) { acc, (key, _) -> acc * key }
     }
 
     fun part2(input: List<String>): Int {
         val x = mutableMapOf<Int, Int>()
         return input.map { it.toInt() }
-            .associateWithTo(x) { x.getOrDefault(it,0) + 1 }
+            .associateWithTo(x) { x.getOrDefault(it, 0) + 1 }
             .toList()
             .sortedByDescending { it.second }
             .takeLast(3)
-            .fold(1) { acc, (key, _) -> acc * key  }
+            .fold(1) { acc, (key, _) -> acc * key }
     }
 }
