@@ -14,126 +14,84 @@ fun main() {
 }
 
 object Day06 {
-    fun part1(manual: Map<Int, List<Int>>): Int {
+
+    private fun Map<Int, List<Int>>.diagonalId(pointid: Int, rightPointId: Int, belowPointId: Int) =
+        this.getValue(rightPointId).intersect(this.getValue(belowPointId)).minus(pointid).first()
+
+    private fun createGrid(
+        manual: Map<Int, List<Int>>,
+        startPosition: Map.Entry<Int, List<Int>>,
+        transposition: Boolean = true
+    ): List<List<Int>> {
         val size = sqrt(manual.size * 1.0).toInt()
-        val position = size / 2
         val grid = MutableList(size) { MutableList(size) { -1 } }
 
         for (i in 0..<size - 1) {
             for (j in 0..<size - 1) {
-                println("position: [$i, $j]")
                 if (i == 0 && j == 0) {
-                    val startPoint = manual.minBy { it.value.size }
-                    println("startPoint: $startPoint")
-                    grid[0][0] = startPoint.key
-                    grid[0][1] = startPoint.value[0]
-                    grid[1][0] = startPoint.value[1]
-                    val diagonal =
-                        manual[grid[i][j + 1]]?.intersect(manual[grid[i + 1][j]].orEmpty())?.minus(grid[i][j])
-                            ?.firstOrNull()
-                    println("diagonal: $diagonal")
-                    grid[i + 1][j + 1] = diagonal!!
+                    grid[0][0] = startPosition.key
+                    if (transposition) {
+                        grid[0][1] = startPosition.value[0]
+                        grid[1][0] = startPosition.value[1]
+                    } else {
+                        grid[0][1] = startPosition.value[1]
+                        grid[1][0] = startPosition.value[0]
+                    }
+                    grid[i + 1][j + 1] = manual.diagonalId(grid[i][j], grid[i][j + 1], grid[i + 1][j])
                 } else if (i == 0) {
-                    println(manual.getValue(grid[i][j]))
-                    val next = (manual.getValue(grid[i][j]) - grid[i][j - 1] - grid[i + 1][j]).firstOrNull()!!
-                    println("next: $next")
+                    val next = (manual.getValue(grid[i][j]) - grid[i][j - 1] - grid[i + 1][j]).first()
                     grid[i][j + 1] = next
-                    val diagonal =
-                        manual[next]?.intersect(manual[grid[i + 1][j]].orEmpty())?.minus(grid[i][j])?.firstOrNull()
-                    println("diagonal: $diagonal")
-                    grid[i + 1][j + 1] = diagonal!!
+                    grid[i + 1][j + 1] = manual.diagonalId(grid[i][j], next, grid[i + 1][j])
                 } else if (j == 0) {
-                    println(manual.getValue(grid[i][j]))
-                    val under = (manual.getValue(grid[i][j]) - grid[i][j + 1] - grid[i - 1][j]).firstOrNull()!!
-                    println("under: $under")
+                    val under = (manual.getValue(grid[i][j]) - grid[i][j + 1] - grid[i - 1][j]).first()
                     grid[i + 1][j] = under
-                    val diagonal =
-                        manual[under]?.intersect(manual[grid[i][j + 1]].orEmpty())?.minus(grid[i][j])?.firstOrNull()
-                    println("diagonal: $diagonal")
-                    grid[i + 1][j + 1] = diagonal!!
+                    grid[i + 1][j + 1] = manual.diagonalId(grid[i][j], under, grid[i][j + 1])
                 } else {
-                    val diagonal =
-                        manual[grid[i + 1][j]]?.intersect(manual[grid[i][j + 1]].orEmpty())?.minus(grid[i][j])
-                            ?.firstOrNull()
-                    println("diagonal: $diagonal")
-                    grid[i + 1][j + 1] = diagonal!!
+                    grid[i + 1][j + 1] = manual.diagonalId(grid[i][j], grid[i + 1][j], grid[i][j + 1])
                 }
             }
         }
+        return grid
+    }
+
+    private fun List<List<Int>>.findCoords(id: Int): Pair<Int, Int>? {
+        for (i in this.indices) {
+            for (j in this[i].indices) {
+                if (this[i][j] == id) {
+                    return i to j
+                }
+            }
+        }
+        return null
+    }
+
+    private fun diff(oldCoords: Pair<Int, Int>, newCoords: Pair<Int, Int>): Pair<Int, Int> =
+        newCoords.first - oldCoords.first to newCoords.second - oldCoords.second
+
+
+    fun part1(manual: Map<Int, List<Int>>): Int {
+        val grid = createGrid(manual, manual.minBy { it.value.size })
+        val position = grid.size / 2
         return grid[position][position]
     }
 
-    fun part2(manual: Map<Int, List<Int>>, lookupId: Int, known: Map<Int, Pair<Int, Int>>): Int {
-        val size = sqrt(manual.size * 1.0).toInt()
+    fun part2(manual: Map<Int, List<Int>>, lookupId: Int, known: Map<Int, Pair<Int, Int>>): Pair<Int, Int>? {
         val startPoints = manual.filter { it.value.size == 2 }
 
         startPoints.forEach { startPoint ->
-            listOf(true, false).forEach { transposition ->
-                val grid = MutableList(size) { MutableList(size) { -1 } }
-                for (i in 0..<size - 1) {
-                    for (j in 0..<size - 1) {
-                        if (i == 0 && j == 0) {
-                            grid[0][0] = startPoint.key
-                            if (transposition) {
-                                grid[0][1] = startPoint.value[1]
-                                grid[1][0] = startPoint.value[0]
-                            } else {
-                                grid[0][1] = startPoint.value[0]
-                                grid[1][0] = startPoint.value[1]
-                            }
-                            val diagonal =
-                                manual[grid[i][j + 1]]?.intersect(manual[grid[i + 1][j]].orEmpty())?.minus(grid[i][j])
-                                    ?.firstOrNull()
-                            grid[i + 1][j + 1] = diagonal!!
-                        } else if (i == 0) {
-                            val next = (manual.getValue(grid[i][j]) - grid[i][j - 1] - grid[i + 1][j]).firstOrNull()!!
-                            grid[i][j + 1] = next
-                            val diagonal =
-                                manual[next]?.intersect(manual[grid[i + 1][j]].orEmpty())?.minus(grid[i][j])
-                                    ?.firstOrNull()
-                            grid[i + 1][j + 1] = diagonal!!
-                        } else if (j == 0) {
-                            val under = (manual.getValue(grid[i][j]) - grid[i][j + 1] - grid[i - 1][j]).firstOrNull()!!
-                            grid[i + 1][j] = under
-                            val diagonal =
-                                manual[under]?.intersect(manual[grid[i][j + 1]].orEmpty())?.minus(grid[i][j])
-                                    ?.firstOrNull()
-                            grid[i + 1][j + 1] = diagonal!!
-                        } else {
-                            val diagonal =
-                                manual[grid[i + 1][j]]?.intersect(manual[grid[i][j + 1]].orEmpty())?.minus(grid[i][j])
-                                    ?.firstOrNull()
-                            grid[i + 1][j + 1] = diagonal!!
-                        }
-                    }
+            listOf(true, false).map { transposition ->
+                val grid = createGrid(manual, startPoint, transposition)
+                val move = known.map { (id, newCoords) ->
+                    diff(requireNotNull(grid.findCoords(id)), newCoords)
                 }
-                val diffs = known.map { (id, coords) ->
-                    var oldCoords: Pair<Int, Int>? = null
-                    main@ for (i in grid.indices) {
-                        for (j in grid[i].indices) {
-                            if (grid[i][j] == id) {
-                                oldCoords = i to j
-                                break@main
-                            }
-                        }
-                    }
-                    coords.first - oldCoords!!.first to coords.second - oldCoords.second
-                }
-                println("diffs: $diffs")
-                if (diffs.distinct().size == 1) {
-                    val (x, y) = diffs.first()
-                    main@ for (i in grid.indices) {
-                        for (j in grid[i].indices) {
-                            if (grid[i][j] == lookupId) {
-                                println("new coords ${i + x}, ${j + y}")
-                                TODO()
-                            }
-                        }
-                    }
+                if (move.all { it == move.first() }) {
+                    val (di, dj) = move.first()
+                    val (a, b) = requireNotNull(grid.findCoords(lookupId))
+                    return a + di to b + dj
                 }
             }
         }
-        TODO()
+        return null
     }
 }
 
